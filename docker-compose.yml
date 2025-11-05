@@ -1,0 +1,20 @@
+services:
+  clima-connect:
+    build: .
+    container_name: clima-connect
+    # Port based communication
+    command: gunicorn clima_connect.asgi:application -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8001
+    # Socket based communication
+    # command: /bin/sh -c "rm -f /app/gunicorn_clima_connect.sock && gunicorn bitverse.asgi:application -k uvicorn.workers.UvicornWorker --bind unix:/app/gunicorn_clima_connect.sock"
+    env_file:
+      - .env
+    networks:
+      - clima-connect-network
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+      
+networks:
+  clima-connect-network:
+    external: true

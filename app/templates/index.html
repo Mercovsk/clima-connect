@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ClimaConnect Dashboard</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    h1 { margin-bottom: 1rem; }
+    section { margin-bottom: 3rem; }
+    input, button { margin: 0.5rem 0; padding: 0.5rem; }
+    .user-card { margin: 0.5rem 0; padding: 0.5rem; border: 1px solid #ccc; }
+    pre { background: #f4f4f4; padding: 1rem; }
+  </style>
+</head>
+<body>
+
+  <h1>🌦️ ClimaConnect Dashboard</h1>
+
+  <!-- Weather Section -->
+  <section>
+    <h2>Check Weather</h2>
+    <input type="text" id="city-input" placeholder="Enter city name" />
+    <button onclick="getWeather()">Get Weather</button>
+    <pre id="weather-result">Weather data will appear here...</pre>
+  </section>
+
+  <!-- User Section -->
+  <section>
+    <h2>User Management</h2>
+    <form id="user-form" onsubmit="createUser(event)">
+      <input type="text" name="username" placeholder="Username" required />
+      <input type="email" name="email" placeholder="Email" required />
+      <input type="password" name="password" placeholder="Password" required />
+      <input type="password" name="repeat_password" placeholder="Repeat Password" required />
+      <button type="submit">Create User</button>
+    </form>
+    <div id="user-list">Loading users...</div>
+  </section>
+
+  <script>
+    async function getWeather() {
+      const city = document.getElementById('city-input').value;
+      const res = await fetch(`/weather/?city=${encodeURIComponent(city)}`);
+      const data = await res.json();
+      document.getElementById('weather-result').innerText = JSON.stringify(data.weather, null, 2);
+    }
+
+    async function loadUsers() {
+      const res = await fetch('/user/');
+      const data = await res.json();
+      const container = document.getElementById('user-list');
+      container.innerHTML = '';
+      data.users.forEach(user => {
+        const div = document.createElement('div');
+        div.className = 'user-card';
+        div.innerHTML = `
+          <strong>${user.username}</strong> (${user.email})
+          <input type="text" id="username-${user.id}" value="${user.username}" />
+          <input type="email" id="email-${user.id}" value="${user.email}" />
+          <button onclick="updateUser(${user.id})">Update</button>
+          <button onclick="deleteUser(${user.id})">Delete</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    async function createUser(event) {
+      event.preventDefault();
+      const form = event.target;
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+
+      const res = await fetch('/user/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        form.reset();
+        loadUsers();
+      } else {
+        const error = await res.json();
+        alert(error.error || 'Failed to create user');
+      }
+    }
+
+    async function updateUser(id) {
+      const username = document.getElementById(`username-${id}`).value;
+      const email = document.getElementById(`email-${id}`).value;
+
+      const res = await fetch(`/user/${id}/`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        alert(data.message || 'Success');
+        loadUsers();
+      }
+      else {
+        alert(data.error || 'Failed to update user')
+      }
+    }
+
+    async function deleteUser(id) {
+      const res = await fetch(`/user/${id}/`, { method: 'DELETE' });
+      if (res.ok) {
+        loadUsers();
+      } else {
+        const data = res.json();
+        alert(data.error || 'Failed to delete user');
+      }
+    }
+
+    // Load users on page load
+    loadUsers();
+  </script>
+
+</body>
+</html>

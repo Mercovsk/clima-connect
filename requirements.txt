@@ -1,0 +1,6 @@
+Django
+django-environ
+gunicorn
+httpx
+psycopg2
+uvicorn
